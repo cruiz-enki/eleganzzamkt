@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin as supabase } from "@/lib/supabase-admin";
 import { z } from "zod";
-import { upsertMueble, uploadToDrive } from "./inventory.functions";
+import { guardarMueble, subirADrive } from "./inventory.functions";
 import { requiereEditor } from "@/lib/api/auth-middleware";
 
 const muebleSchema = z.object({
@@ -26,8 +26,8 @@ export const importCSVInventory = createServerFn({ method: "POST" })
       const item = data[i];
       if (!item) continue;
       try {
-        // 1. Crear el producto y su carpeta en Drive usando upsertMueble
-        const savedProduct = await upsertMueble({ data: item });
+        // 1. Crear el producto y su carpeta en Drive usando guardarMueble
+        const savedProduct = await guardarMueble({ data: item });
 
         // 2. Si tiene una foto externa en el CSV, descargarla y subirla a su nueva carpeta de Drive
         if (
@@ -50,7 +50,7 @@ export const importCSVInventory = createServerFn({ method: "POST" })
                 const extension = contentType.split("/")[1] || "jpg";
 
                 // Subir a Drive
-                const uploaded = await uploadToDrive({
+                const uploaded = await subirADrive({
                   data: {
                     fileName: `${savedProduct.nombre.replace(/[^a-z0-9]/gi, "_").toLowerCase()}_import.${extension}`,
                     mimeType: contentType,
@@ -60,7 +60,7 @@ export const importCSVInventory = createServerFn({ method: "POST" })
                 });
 
                 // Actualizar el producto con la nueva URL de Drive
-                const finalProduct = await upsertMueble({
+                const finalProduct = await guardarMueble({
                   data: {
                     ...savedProduct,
                     fotos: [uploaded],

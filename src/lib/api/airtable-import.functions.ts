@@ -2,7 +2,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin as supabase } from "@/lib/supabase-admin";
 import { z } from "zod";
-import { upsertMueble, uploadToDrive } from "./inventory.functions";
+import { guardarMueble, subirADrive } from "./inventory.functions";
 import { checkDriveAccess } from "./google-drive";
 import { requiereEditor, requiereSesion } from "@/lib/api/auth-middleware";
 import { normalizeCategory } from "@/lib/categories";
@@ -177,7 +177,7 @@ async function uploadImagesToDrive(
       const extension = contentType.split("/")[1] || "jpg";
       const safeName = nombre.replace(/[^a-z0-9]/gi, "_").toLowerCase();
 
-      const up = await uploadToDrive({
+      const up = await subirADrive({
         data: {
           fileName: `${safeName}_${i + 1}.${extension}`,
           mimeType: contentType,
@@ -306,7 +306,7 @@ const candidateSchema = z.object({
 
 /**
  * Importa UN candidato de Airtable a la tabla muebles:
- * 1. Crea el producto y su carpeta en Drive (vía upsertMueble).
+ * 1. Crea el producto y su carpeta en Drive (vía guardarMueble).
  * 2. Relee el registro en Airtable para tener URLs de imagen frescas.
  * 3. Descarga cada imagen y la re-sube a Drive (URL permanente).
  * 4. Guarda las imágenes en fotos/galeria.
@@ -317,7 +317,7 @@ export const importAirtableMueble = createServerFn({ method: "POST" })
   .validator((data: unknown) => candidateSchema.parse(data))
   .handler(async ({ data }) => {
     // 1. Crear producto + carpeta de Drive
-    const saved = await upsertMueble({
+    const saved = await guardarMueble({
       data: {
         nombre: data.nombre,
         categoria: data.categoria ?? null,
@@ -363,7 +363,7 @@ export const importAirtableMueble = createServerFn({ method: "POST" })
 
     let finalProduct = saved;
     if (galeria.length > 0) {
-      finalProduct = await upsertMueble({
+      finalProduct = await guardarMueble({
         data: {
           ...saved,
           fotos: [galeria[0]],
@@ -489,8 +489,8 @@ export const repairAirtableMuebleImages = createServerFn({ method: "POST" })
       throw new Error("Este producto ya no tiene imágenes en Airtable.");
     }
 
-    // upsertMueble crea la carpeta de Drive si el producto aún no tiene una.
-    const current = await upsertMueble({
+    // guardarMueble crea la carpeta de Drive si el producto aún no tiene una.
+    const current = await guardarMueble({
       data: { id: data.muebleId, nombre: data.nombre },
     });
 
@@ -511,7 +511,7 @@ export const repairAirtableMuebleImages = createServerFn({ method: "POST" })
       throw new Error("Ninguna imagen se pudo subir a Google Drive.");
     }
 
-    await upsertMueble({
+    await guardarMueble({
       data: {
         id: data.muebleId,
         nombre: data.nombre,

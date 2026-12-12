@@ -49,12 +49,21 @@ const uploadSchema = z.object({
   folderId: z.string().optional().nullable(),
 });
 
+/**
+ * Lógica de subir a Drive, sin candado. Solo para llamarla desde el handler de
+ * otra server function que ya pasó su propio candado (por ejemplo, el import de
+ * Airtable): llamar a `uploadToDrive` desde el servidor no lleva el token de la
+ * sesión y el candado la rechaza con "Necesitas iniciar sesión.".
+ */
+export async function subirADrive({ data: input }: { data: z.input<typeof uploadSchema> }) {
+  const data = uploadSchema.parse(input);
+  return uploadBase64ToDrive({ ...data, folderId: data.folderId ?? null });
+}
+
 export const uploadToDrive = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
   .validator((data: unknown) => uploadSchema.parse(data))
-  .handler(async ({ data }) => {
-    return uploadBase64ToDrive({ ...data, folderId: data.folderId ?? null });
-  });
+  .handler(async ({ data }) => subirADrive({ data }));
 
 const muebleSchema = z.object({
   id: z.string().optional(),
@@ -153,87 +162,97 @@ export const updateMuebleGallery = createServerFn({ method: "POST" })
     return { success: true, total: data.galeria.length };
   });
 
-export const upsertMueble = createServerFn({ method: "POST" })
-  .middleware([requiereEditor])
-  .validator((data: unknown) => muebleSchema.parse(data))
-  .handler(async ({ data }) => {
-    const { id, ...updateData } = data;
+/**
+ * Lógica de guardar un mueble, sin candado. Igual que `subirADrive`: solo para
+ * usarla dentro de otra server function que ya validó la sesión.
+ */
+export async function guardarMueble({
+  data: input,
+}: {
+  data: z.input<typeof muebleSchema>;
+}): Promise<Mueble> {
+  const { id, ...updateData } = muebleSchema.parse(input);
 
-    // Normalizar categoría antes de guardar
-    if (updateData.categoria) {
-      updateData.categoria = normalizeCategory(updateData.categoria);
-    }
+  // Normalizar categoría antes de guardar
+  if (updateData.categoria) {
+    updateData.categoria = normalizeCategory(updateData.categoria);
+  }
 
-    if (id) {
-      // Si es una actualización, verificamos si ya tiene carpeta de Drive
-      const { data: current } = await supabase
-        .from("muebles")
-        .select("detalles, nombre")
-        .eq("id", id)
-        .single();
+  if (id) {
+    // Si es una actualización, verificamos si ya tiene carpeta de Drive
+    const { data: current } = await supabase
+      .from("muebles")
+      .select("detalles, nombre")
+      .eq("id", id)
+      .single();
 
-      let folderId = current?.detalles?.google_drive_folder_id;
+    let folderId = current?.detalles?.google_drive_folder_id;
 
-      // Si no tiene carpeta (por ejemplo, importado de CSV sin carpeta), la creamos
-      if (!folderId) {
-        folderId = await createDriveFolder(
-          updateData.nombre || current?.nombre || "Mueble sin nombre",
-        );
-        if (folderId) {
-          updateData.detalles = {
-            ...(current?.detalles || {}),
-            ...(updateData.detalles || {}),
-            google_drive_folder_id: folderId,
-          };
-        }
-      }
-
-      const { data: result, error } = await supabase
-        .from("muebles")
-        .update(updateData)
-        .eq("id", id)
-        .select()
-        .single();
-
-      if (error) {
-        console.error("Supabase update error:", error);
-        throw new Error(error.message);
-      }
-      return result as Mueble;
-    }
-
-    const existingDetalles =
-      typeof updateData.detalles === "object" && updateData.detalles !== null
-        ? updateData.detalles
-        : {};
-
-    let folderId: string | null = existingDetalles.google_drive_folder_id ?? null;
+    // Si no tiene carpeta (por ejemplo, importado de CSV sin carpeta), la creamos
     if (!folderId) {
-      folderId = await createDriveFolder(updateData.nombre || "Nuevo Mueble");
+      folderId = await createDriveFolder(
+        updateData.nombre || current?.nombre || "Mueble sin nombre",
+      );
+      if (folderId) {
+        updateData.detalles = {
+          ...(current?.detalles || {}),
+          ...(updateData.detalles || {}),
+          google_drive_folder_id: folderId,
+        };
+      }
     }
 
     const { data: result, error } = await supabase
       .from("muebles")
-      .insert([
-        {
-          ...updateData,
-          detalles: { ...existingDetalles, google_drive_folder_id: folderId },
-        },
-      ])
+      .update(updateData)
+      .eq("id", id)
       .select()
       .single();
 
     if (error) {
-      console.error("Supabase insert error:", error);
-      if (error.code === "42501") {
-        throw new Error(
-          "La base de datos no permite crear productos. Ejecuta el permiso INSERT para el rol anon en la tabla muebles.",
-        );
-      }
+      console.error("Supabase update error:", error);
       throw new Error(error.message);
     }
     return result as Mueble;
-  });
+  }
+
+  const existingDetalles =
+    typeof updateData.detalles === "object" && updateData.detalles !== null
+      ? updateData.detalles
+      : {};
+
+  let folderId: string | null = existingDetalles.google_drive_folder_id ?? null;
+  if (!folderId) {
+    folderId = await createDriveFolder(updateData.nombre || "Nuevo Mueble");
+  }
+
+  const { data: result, error } = await supabase
+    .from("muebles")
+    .insert([
+      {
+        ...updateData,
+        detalles: { ...existingDetalles, google_drive_folder_id: folderId },
+      },
+    ])
+    .select()
+    .single();
+
+  if (error) {
+    console.error("Supabase insert error:", error);
+    if (error.code === "42501") {
+      throw new Error(
+        "La base de datos no permite crear productos. Ejecuta el permiso INSERT para el rol anon en la tabla muebles.",
+      );
+    }
+    throw new Error(error.message);
+  }
+  return result as Mueble;
+}
+
+export const upsertMueble = createServerFn({ method: "POST" })
+  .middleware([requiereEditor])
+  .validator((data: unknown) => muebleSchema.parse(data))
+  .handler(async ({ data }) => guardarMueble({ data }));
 
 export const deleteMueble = createServerFn({ method: "POST" })
   .middleware([requiereAdmin])
