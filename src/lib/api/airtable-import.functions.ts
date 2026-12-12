@@ -331,7 +331,7 @@ const candidateSchema = z.object({
  */
 export const importAirtableMueble = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) => candidateSchema.parse(data))
+  .validator((data: unknown) => candidateSchema.parse(data))
   .handler(async ({ data }) => {
     // 1. Crear producto + carpeta de Drive
     const saved = await upsertMueble({
@@ -492,7 +492,7 @@ const repairSchema = z.object({
  */
 export const repairAirtableMuebleImages = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) => repairSchema.parse(data))
+  .validator((data: unknown) => repairSchema.parse(data))
   .handler(async ({ data }) => {
     // URLs frescas de Airtable (las firmadas caducan en ~2 h)
     let imageUrls = data.imageUrls ?? [];

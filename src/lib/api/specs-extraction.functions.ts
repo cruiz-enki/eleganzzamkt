@@ -106,7 +106,7 @@ const candidatesSchema = z.object({
 
 export const getSpecsExtractionCandidates = createServerFn({ method: "GET" })
   .middleware([requiereSesion])
-  .inputValidator((data: unknown) => candidatesSchema.parse(data ?? {}))
+  .validator((data: unknown) => candidatesSchema.parse(data ?? {}))
   .handler(async ({ data: opciones }) => {
     const { data, error } = await supabase
       .from("muebles")
@@ -171,7 +171,7 @@ const extractSchema = z.object({
  */
 export const extractMuebleSpecs = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) => extractSchema.parse(data))
+  .validator((data: unknown) => extractSchema.parse(data))
   .handler(async ({ data }) => {
     const texto = await createOpenAITextResponse([
       { role: "system", content: SYSTEM_PROMPT },
@@ -201,7 +201,7 @@ const applySchema = z.object({
  */
 export const applyMuebleSpecs = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) => applySchema.parse(data))
+  .validator((data: unknown) => applySchema.parse(data))
   .handler(async ({ data }) => {
     const { data: actual, error: readError } = await supabase
       .from("muebles")

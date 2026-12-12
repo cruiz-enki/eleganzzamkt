@@ -50,7 +50,7 @@ const uploadSchema = z.object({
 
 export const uploadToDrive = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) => uploadSchema.parse(data))
+  .validator((data: unknown) => uploadSchema.parse(data))
   .handler(async ({ data }) => {
     return uploadBase64ToDrive({ ...data, folderId: data.folderId ?? null });
   });
@@ -85,7 +85,7 @@ const normalizeCategory = (cat: string | null | undefined): string | null => {
 
 export const bulkDiscontinueMuebles = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) => z.object({ nombres: z.array(z.string()) }).parse(data))
+  .validator((data: unknown) => z.object({ nombres: z.array(z.string()) }).parse(data))
   .handler(async ({ data }) => {
     let updatedCount = 0;
 
@@ -115,7 +115,7 @@ export const bulkDiscontinueMuebles = createServerFn({ method: "POST" })
 
 export const updateMuebleStatus = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) => z.object({ id: z.string(), status: z.string() }).parse(data))
+  .validator((data: unknown) => z.object({ id: z.string(), status: z.string() }).parse(data))
   .handler(async ({ data }) => {
     const { data: current } = await supabase
       .from("muebles")
@@ -133,7 +133,7 @@ export const updateMuebleStatus = createServerFn({ method: "POST" })
 
 export const updateMuebleGallery = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ id: z.string(), galeria: z.array(z.any()) }).parse(data),
   )
   .handler(async ({ data }) => {
@@ -164,7 +164,7 @@ export const updateMuebleGallery = createServerFn({ method: "POST" })
 
 export const upsertMueble = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) => muebleSchema.parse(data))
+  .validator((data: unknown) => muebleSchema.parse(data))
   .handler(async ({ data }) => {
     const { id, ...updateData } = data;
 
@@ -246,7 +246,7 @@ export const upsertMueble = createServerFn({ method: "POST" })
 
 export const deleteMueble = createServerFn({ method: "POST" })
   .middleware([requiereAdmin])
-  .inputValidator((data: unknown) => z.object({ id: z.string() }).parse(data))
+  .validator((data: unknown) => z.object({ id: z.string() }).parse(data))
   .handler(async ({ data }) => {
     const { error } = await supabase.from("muebles").delete().eq("id", data.id);
 
@@ -308,7 +308,7 @@ function mergeGaleria(existing: any[], driveFiles: Array<{ id: string; url: stri
 
 export const syncDriveGallery = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) => z.object({ id: z.string() }).parse(data))
+  .validator((data: unknown) => z.object({ id: z.string() }).parse(data))
   .handler(async ({ data }) => {
     const { data: record, error } = await supabase
       .from("muebles")

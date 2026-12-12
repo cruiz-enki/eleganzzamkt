@@ -63,7 +63,7 @@ async function carpetaDestino(muebleId?: string | null): Promise<string | null> 
 
 export const uploadPublicacionArchivo = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) => uploadSchema.parse(data))
+  .validator((data: unknown) => uploadSchema.parse(data))
   .handler(async ({ data }) => {
     const folderId = await carpetaDestino(data.muebleId ?? null);
 

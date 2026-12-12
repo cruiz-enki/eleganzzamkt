@@ -50,7 +50,7 @@ const campaignSchema = z.object({
 
 export const upsertCampaign = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) => campaignSchema.parse(data))
+  .validator((data: unknown) => campaignSchema.parse(data))
   .handler(async ({ data }) => {
     const { id, ...updateData } = data;
 
@@ -78,7 +78,7 @@ export const upsertCampaign = createServerFn({ method: "POST" })
 
 export const deleteCampaign = createServerFn({ method: "POST" })
   .middleware([requiereAdmin])
-  .inputValidator((data: unknown) => z.object({ id: z.string() }).parse(data))
+  .validator((data: unknown) => z.object({ id: z.string() }).parse(data))
   .handler(async ({ data }) => {
     const { error } = await supabase.from("campanas").delete().eq("id", data.id);
 
@@ -88,7 +88,7 @@ export const deleteCampaign = createServerFn({ method: "POST" })
 
 export const getCampanaMuebles = createServerFn({ method: "POST" })
   .middleware([requiereSesion])
-  .inputValidator((data: unknown) => z.object({ campanaId: z.string() }).parse(data))
+  .validator((data: unknown) => z.object({ campanaId: z.string() }).parse(data))
   .handler(async ({ data }) => {
     const { data: rows, error } = await supabase
       .from("campana_muebles")
@@ -101,7 +101,7 @@ export const getCampanaMuebles = createServerFn({ method: "POST" })
 
 export const setCampanaMuebles = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ campanaId: z.string(), muebleIds: z.array(z.string()) }).parse(data),
   )
   .handler(async ({ data }) => {

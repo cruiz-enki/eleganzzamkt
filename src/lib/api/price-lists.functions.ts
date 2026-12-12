@@ -72,7 +72,7 @@ function parsearFilas(texto: string): FilaExtraida[] {
 
 export const extraerListaDePrecios = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) => extraerSchema.parse(data))
+  .validator((data: unknown) => extraerSchema.parse(data))
   .handler(async ({ data }) => {
     const texto = await createOpenAITextResponse([
       { role: "system", content: SYSTEM_PROMPT },

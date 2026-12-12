@@ -11,7 +11,7 @@ const chatSchema = z.object({
 
 export const generateMarketingCopy = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) => chatSchema.parse(data))
+  .validator((data: unknown) => chatSchema.parse(data))
   .handler(async ({ data }) => {
     return createOpenAITextResponse([
       {
@@ -33,7 +33,7 @@ const cleanupSchema = z.object({
 
 export const cleanProductImage = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) => cleanupSchema.parse(data))
+  .validator((data: unknown) => cleanupSchema.parse(data))
   .handler(async ({ data }) => {
     return createOpenAITextResponse([
       {
@@ -51,7 +51,7 @@ export const cleanProductImage = createServerFn({ method: "POST" })
 
 export const generateProductCreative = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         muebleId: z.string(),
@@ -145,7 +145,7 @@ export const generateProductCreative = createServerFn({ method: "POST" })
 
 export const updateAIContent = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         muebleId: z.string(),
@@ -182,7 +182,7 @@ export const updateAIContent = createServerFn({ method: "POST" })
 
 export const deleteAIContent = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         muebleId: z.string(),
@@ -215,7 +215,7 @@ export const deleteAIContent = createServerFn({ method: "POST" })
 
 export const approveAIContent = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         muebleId: z.string(),

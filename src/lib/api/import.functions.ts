@@ -17,7 +17,7 @@ const muebleSchema = z.object({
 
 export const importCSVInventory = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data: unknown) => z.array(muebleSchema).parse(data))
+  .validator((data: unknown) => z.array(muebleSchema).parse(data))
   .handler(async ({ data }) => {
     const results = [];
     const errors = [];

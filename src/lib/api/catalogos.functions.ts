@@ -25,7 +25,7 @@ export const getCatalogos = createServerFn({ method: "GET" })
 
 export const createCatalogo = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data) =>
+  .validator((data) =>
     z
       .object({
         nombre: z.string(),
@@ -67,7 +67,7 @@ function extractDriveId(url: string): string | null {
 
 export const extractProductsFromPDF = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data) =>
+  .validator((data) =>
     z
       .object({
         catalogoId: z.string(),
@@ -155,7 +155,7 @@ export const extractProductsFromPDF = createServerFn({ method: "POST" })
 
 export const publishProduct = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
-  .inputValidator((data) => z.object({ id: z.string() }).parse(data))
+  .validator((data) => z.object({ id: z.string() }).parse(data))
   .handler(async ({ data }) => {
     const { supabaseAdmin: supabase } = await import("@/lib/supabase-admin");
 

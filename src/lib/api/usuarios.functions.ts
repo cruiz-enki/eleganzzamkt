@@ -30,7 +30,7 @@ const crearSchema = z.object({
 
 export const crearUsuario = createServerFn({ method: "POST" })
   .middleware([requiereAdmin])
-  .inputValidator((data: unknown) => crearSchema.parse(data))
+  .validator((data: unknown) => crearSchema.parse(data))
   .handler(async ({ data }) => {
     const email = data.email.trim().toLowerCase();
     const password = generarPassword();
@@ -76,7 +76,7 @@ const actualizarSchema = z.object({
 
 export const actualizarUsuario = createServerFn({ method: "POST" })
   .middleware([requiereAdmin])
-  .inputValidator((data: unknown) => actualizarSchema.parse(data))
+  .validator((data: unknown) => actualizarSchema.parse(data))
   .handler(async ({ data, context }) => {
     const admin = context.perfil;
 
@@ -106,7 +106,7 @@ const passwordSchema = z.object({
 /** Genera una contraseña nueva cuando alguien pierde la suya. */
 export const reiniciarPassword = createServerFn({ method: "POST" })
   .middleware([requiereAdmin])
-  .inputValidator((data: unknown) => passwordSchema.parse(data))
+  .validator((data: unknown) => passwordSchema.parse(data))
   .handler(async ({ data }) => {
     const password = generarPassword();
     const { error } = await supabaseAdmin.auth.admin.updateUserById(data.id, { password });
@@ -117,7 +117,7 @@ export const reiniciarPassword = createServerFn({ method: "POST" })
 
 export const eliminarUsuario = createServerFn({ method: "POST" })
   .middleware([requiereAdmin])
-  .inputValidator((data: unknown) => passwordSchema.parse(data))
+  .validator((data: unknown) => passwordSchema.parse(data))
   .handler(async ({ data, context }) => {
     const admin = context.perfil;
     if (admin.id === data.id) throw new Error("No puedes eliminar tu propia cuenta.");

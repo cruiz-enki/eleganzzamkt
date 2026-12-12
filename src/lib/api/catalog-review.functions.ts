@@ -29,7 +29,7 @@ const schema = z.object({
 });
 
 export const uploadCatalogReviewPhoto = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => schema.parse(data))
+  .validator((data: unknown) => schema.parse(data))
   .handler(async ({ data }) => {
     // Validación de MIME y tamaño (server-side, no confiar en el frontend).
     for (const f of data.files) {

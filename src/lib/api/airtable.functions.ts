@@ -15,7 +15,7 @@ export type AirtableRecord = {
 
 export const getAirtableData = createServerFn({ method: "GET" })
   .middleware([requiereSesion])
-  .inputValidator((data) =>
+  .validator((data) =>
     z
       .object({
         baseId: z.string().default(AIRTABLE_BASE_ID),
