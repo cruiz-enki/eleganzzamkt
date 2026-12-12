@@ -5,6 +5,7 @@ import { z } from "zod";
 import { upsertMueble, uploadToDrive } from "./inventory.functions";
 import { checkDriveAccess } from "./google-drive";
 import { requiereEditor, requiereSesion } from "@/lib/api/auth-middleware";
+import { normalizeCategory } from "@/lib/categories";
 
 const AIRTABLE_BASE_ID = "appOQZvn0cvA9boUZ";
 const AIRTABLE_TABLE = "Total";
@@ -24,23 +25,8 @@ const F_IMAGEN_ORIGINAL = "Imagen Original";
 // "Foto Editada" va primero para que la portada sea la versión editada.
 const IMAGE_FIELDS = [F_FOTO_EDITADA, F_IMAGEN_ORIGINAL] as const;
 
-// Mapeo de categorías de Airtable hacia la taxonomía de la app.
-// upsertMueble vuelve a normalizar (Sala->Salas, Comedor->Comedores, Cubrecama->Cubrecamas),
-// así que aquí solo resolvemos los nombres que no coinciden.
-const CATEGORY_MAP: Record<string, string> = {
-  "cubre cama": "Cubrecama",
-  cubrecama: "Cubrecama",
-  "set de cubrecama": "Set de Cubrecama",
-  accesorios: "Accesorios",
-  "línea hotelier": "Edredón",
-  "linea hotelier": "Edredón",
-  frazada: "Frazada",
-  sala: "Sala",
-  comedor: "Comedor",
-  recámara: "Recámara",
-  recamara: "Recámara",
-  cama: "Cama",
-};
+// Las categorías de Airtable pasan por la regla única de @/lib/categories.
+
 
 function normalizeName(value: unknown): string {
   return String(value ?? "")
@@ -50,10 +36,7 @@ function normalizeName(value: unknown): string {
 }
 
 function mapCategory(raw: unknown): string | null {
-  const cat = typeof raw === "object" && raw !== null ? (raw as any).name : raw;
-  if (!cat || typeof cat !== "string" || !cat.trim()) return null;
-  const key = cat.trim().toLowerCase();
-  return CATEGORY_MAP[key] ?? cat.trim().charAt(0).toUpperCase() + cat.trim().slice(1);
+  return normalizeCategory(raw);
 }
 
 function isJunkName(nombre: string): boolean {

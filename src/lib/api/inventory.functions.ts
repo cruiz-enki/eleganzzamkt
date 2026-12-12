@@ -4,6 +4,7 @@ import { supabaseAdmin as supabase } from "@/lib/supabase-admin";
 import { createDriveFolder, listDriveImages, uploadBase64ToDrive } from "@/lib/api/google-drive";
 import { z } from "zod";
 import { requiereAdmin, requiereEditor, requiereSesion } from "@/lib/api/auth-middleware";
+import { normalizeCategory } from "@/lib/categories";
 
 export type Mueble = {
   id: string;
@@ -72,16 +73,6 @@ const muebleSchema = z.object({
   detalles: z.any().optional().nullable(),
 });
 
-const normalizeCategory = (cat: string | null | undefined): string | null => {
-  if (!cat) return null;
-  const normalized = cat.trim().toLowerCase();
-  if (normalized === "sala" || normalized === "salas") return "Salas";
-  if (normalized === "comedor" || normalized === "comedores") return "Comedores";
-  if (normalized === "cubrecama" || normalized === "set de cubrecama") return "Cubrecamas";
-
-  // Default: capitalize first letter
-  return cat.trim().charAt(0).toUpperCase() + cat.trim().slice(1);
-};
 
 export const bulkDiscontinueMuebles = createServerFn({ method: "POST" })
   .middleware([requiereEditor])
